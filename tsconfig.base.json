@@ -53,6 +53,7 @@
       "@smartsoft001/models": ["packages/shared/models/src/index.ts"],
       "@smartsoft001/mongo": ["packages/shared/mongo/src/index.ts"],
       "@smartsoft001/nestjs": ["packages/shared/nestjs/src/index.ts"],
+      "@smartsoft001/ingpay": ["packages/shared/ingpay/src/index.ts"],
       "@smartsoft001/paynow": ["packages/shared/paynow/src/index.ts"],
       "@smartsoft001/pdf": ["packages/shared/pdf/src/index.ts"],
       "@smartsoft001/paypal": ["packages/shared/paypal/src/index.ts"],

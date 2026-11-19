@@ -1,0 +1,50 @@
+{
+  "name": "shared-ingpay",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/shared/ingpay/src",
+  "projectType": "library",
+  "tags": ["scope:shared", "type:util"],
+  "generators": {},
+  "targets": {
+    "lint": {
+      "executor": "@nx/eslint:lint",
+      "outputs": ["{options.outputFile}"],
+      "options": {
+        "lintFilePatterns": [
+          "packages/shared/ingpay/**/*.{ts,tsx,js,jsx}",
+          "packages/shared/ingpay/package.json"
+        ]
+      }
+    },
+    "test": {
+      "executor": "@nx/jest:jest",
+      "options": {
+        "jestConfig": "packages/shared/ingpay/jest.config.ts"
+      },
+      "outputs": ["{workspaceRoot}/coverage/packages/shared/ingpay"]
+    },
+    "build": {
+      "executor": "@nx/js:tsc",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/packages/shared/ingpay",
+        "main": "packages/shared/ingpay/src/index.ts",
+        "tsConfig": "packages/shared/ingpay/tsconfig.lib.json",
+        "assets": ["packages/shared/ingpay/*.md"]
+      }
+    },
+    "nx-release-publish": {
+      "options": {
+        "packageRoot": "dist/{projectRoot}"
+      }
+    },
+    "deploy": {
+      "executor": "ngx-deploy-npm:deploy",
+      "options": {
+        "access": "public",
+        "distFolderPath": "dist/packages/shared/ingpay"
+      },
+      "dependsOn": ["build"]
+    }
+  }
+}

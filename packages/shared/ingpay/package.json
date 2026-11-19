@@ -1,0 +1,28 @@
+{
+  "name": "@smartsoft001/ingpay",
+  "version": "2.191.0",
+  "type": "commonjs",
+  "main": "./src/index.js",
+  "typings": "./src/index.d.ts",
+  "description": "IngPayService: payment links, status lookup, refunds and notification signature checks against the ING Pay (formerly imoje) API.",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/emiljuchnikowski/smartsoft.git"
+  },
+  "author": "Emil Juchnikowski",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/emiljuchnikowski/smartsoft/issues"
+  },
+  "homepage": "https://github.com/emiljuchnikowski/smartsoft#readme",
+  "peerDependencies": {
+    "@nestjs/axios": "^4.0.1",
+    "@nestjs/common": "^11.1.5",
+    "@nestjs/core": "^11.2.1",
+    "@smartsoft001/trans-domain": "2.191.0",
+    "rxjs": "^7.8.1"
+  }
+}
