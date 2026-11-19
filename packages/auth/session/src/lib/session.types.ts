@@ -11,6 +11,10 @@ export interface ISessionData {
   aal: SessionAal;
   scope: SessionScope;
   expires: number;
+  /** The provider's refresh token of an account session: `extend` renews the access token while the person is active. */
+  refresh?: string;
+  /** When the person signed in; with `maxSessionMs` it bounds how long `extend` can keep the session. */
+  started?: number;
 }
 
 /** Session row as stored: the user and the sealed `ISessionData`. */
@@ -80,6 +84,8 @@ export interface IIdentityUser {
 
 export interface IIdentityTokens {
   access_token: string;
+  /** Consumed by `IIdentityProvider.refresh`; kept sealed in the session, never sent to the browser. */
+  refresh_token?: string;
   user?: IIdentityUser;
 }
 
@@ -116,6 +122,13 @@ export abstract class IIdentityProvider {
     factor: string,
     code: string,
   ): Promise<IIdentityTokens>;
+  /**
+   * New tokens from a refresh token, which the provider consumes. Without an
+   * implementation sessions are not extended and end after their hour.
+   */
+  refresh(_refreshToken: string): Promise<IIdentityTokens> {
+    return Promise.reject(new SessionError(401, 'session_expired'));
+  }
 }
 
 /** An account of the identity provider as the team screen shows it (never a password or token). */
@@ -130,13 +143,7 @@ export interface ISessionTeamAccount {
 
 /** Team change recorded with ids only. */
 export type SessionTeamAction =
-  | 'grant'
-  | 'role'
-  | 'remove'
-  | 'suspend'
-  | 'resume'
-  | 'revoke'
-  | 'mfa_reset';
+  'grant' | 'role' | 'remove' | 'suspend' | 'resume' | 'revoke' | 'mfa_reset';
 
 /** Role changes of one team, all under one lock (the last-owner rule sees every role). */
 export interface ISessionTeamTransaction {

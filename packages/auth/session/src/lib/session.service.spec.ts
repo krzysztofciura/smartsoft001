@@ -305,4 +305,103 @@ describe('auth-session: SessionService', () => {
       provider.id,
     );
   });
+
+  describe('extend', () => {
+    const at = (ms: number) => jest.spyOn(Date, 'now').mockReturnValue(ms);
+    afterEach(() => jest.restoreAllMocks());
+
+    it('keeps an active session alive with the same cookie, at most until the ceiling', async () => {
+      const start = Math.floor(Date.now() / 1000) * 1000;
+      at(start);
+      const { service, provider } = sessionSetup({ maxSessionMs: 3 * 3600000 });
+      const login = await service.login(provider.email, provider.secret);
+      const view = await service.view(login.cookie);
+      expect(view.ceiling).toBe(start + 3 * 3600000);
+
+      // Too early: nothing is renewed, the provider is not called.
+      at(start + 60000);
+      expect(await service.extend(login.cookie)).toEqual({
+        cookie: login.cookie,
+        expires: start + 3600000,
+        ceiling: start + 3 * 3600000,
+      });
+      expect(provider.refreshCalls).toBe(0);
+
+      // Later in the hour: a new access token and another hour, same cookie.
+      at(start + 40 * 60000);
+      const renewed = await service.extend(login.cookie);
+      expect(renewed.cookie).toBe(login.cookie);
+      expect(renewed.expires).toBe(start + 100 * 60000);
+      expect(provider.refreshCalls).toBe(1);
+      expect((await service.view(login.cookie)).email).toBe(provider.email);
+
+      // Past the old hour the session still works, since it was renewed.
+      at(start + 90 * 60000);
+      expect((await service.view(login.cookie)).expires).toBe(
+        start + 100 * 60000,
+      );
+      // Near the ceiling the session gets only what is left, then stops.
+      for (const minute of [90, 140]) {
+        at(start + minute * 60000);
+        await service.extend(login.cookie);
+      }
+      at(start + 3 * 3600000 - 60000);
+      expect((await service.extend(login.cookie)).expires).toBe(
+        start + 3 * 3600000,
+      );
+      at(start + 3 * 3600000 + 1);
+      await rejected(service.view(login.cookie), 401);
+    });
+
+    it('serializes renewals so a single-use refresh token is never spent twice', async () => {
+      const start = Math.floor(Date.now() / 1000) * 1000;
+      at(start);
+      const { service, provider } = sessionSetup();
+      const login = await service.login(provider.email, provider.secret);
+      at(start + 30 * 60000);
+      const both = await Promise.all([
+        service.extend(login.cookie),
+        service.extend(login.cookie),
+      ]);
+      expect(both[0].expires).toBe(both[1].expires);
+      expect(provider.refreshCalls).toBe(1);
+    });
+
+    it('keeps TOTP: a renewed staff session stays aal2; recovery sessions are never extended', async () => {
+      const start = Math.floor(Date.now() / 1000) * 1000;
+      at(start);
+      const { service, provider, store } = sessionSetup();
+      const login = await service.login(provider.email, provider.secret);
+      store.states.get(provider.id)!.role = 'content';
+      const factor = await service.enroll(login.cookie);
+      const staff = await service.mfa(login.cookie, factor.factor, '123456');
+      at(start + 30 * 60000);
+      await service.extend(staff.cookie);
+      expect(provider.refreshCalls).toBe(1);
+      expect(
+        (await service.authorize(staff.cookie, 'content:write')).permissions,
+      ).toEqual(['content:write']);
+
+      const recovery = await service.verify(
+        provider.email,
+        '123456',
+        'recovery',
+      );
+      const before = provider.refreshCalls;
+      at(start + 35 * 60000);
+      const r = await service.extend(recovery!.cookie);
+      expect(provider.refreshCalls).toBe(before);
+      expect(r.ceiling).toBe(r.expires);
+    });
+
+    it('ends with the session when the provider refuses the refresh token', async () => {
+      const start = Math.floor(Date.now() / 1000) * 1000;
+      at(start);
+      const { service, provider } = sessionSetup();
+      const login = await service.login(provider.email, provider.secret);
+      provider.refreshTokens.clear();
+      at(start + 30 * 60000);
+      await rejected(service.extend(login.cookie), 401);
+    });
+  });
 });

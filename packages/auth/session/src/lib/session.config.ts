@@ -16,6 +16,12 @@ export class SessionConfig {
   roles?: Record<string, string[]>;
   /** Schema of the session tables, also bound into the sealed sessions. Default `auth_session`. */
   schema?: string;
+  /**
+   * Upper bound of an account session kept alive by `extend` (an active person),
+   * counted from sign-in; afterwards the person signs in again. Default 12 hours.
+   * Without activity a session still ends one hour after its last renewal.
+   */
+  maxSessionMs?: number;
   /** Issuer shown by authenticator apps. Default `Smartsoft`. */
   issuer?: string;
   /** Validates a new password; default `defaultPasswordPolicy`. Existing passwords are checked only by the provider. */

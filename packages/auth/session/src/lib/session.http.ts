@@ -15,6 +15,7 @@ export const SESSION_MUTATIONS = [
   'password',
   'logout',
   'logout-all',
+  'extend',
   'mfa/enroll',
   'mfa/verify',
   'export',

@@ -69,6 +69,7 @@ Under the prefix given to `RouterModule` (`/api/v1` above):
 | `POST auth/export`                               | The account and what `exporter` returns, as a download.                    |
 | `POST auth/close`                                | Deletion request with the password.                                        |
 | `POST auth/logout`, `auth/logout-all`            | Sign out here or everywhere.                                               |
+| `POST auth/extend`                               | Keeps an active session: after 5 minutes of its hour the provider's refresh token renews it for another hour, never beyond `maxSessionMs` (default 12 h) from sign-in; answers `{ expires, ceiling }`. Same cookie, so other tabs stay signed in. |
 | `GET admin/access`                               | Role and permissions of a staff member with an AAL2 session; 403 otherwise. |
 
 POST requests send the header `X-Shop-CSRF` with the `csrf` value from `GET auth/session`. Failures answer `{ error, code, requestId }`; `messages` replaces the text of each code (for example a translation), `code` stays stable.

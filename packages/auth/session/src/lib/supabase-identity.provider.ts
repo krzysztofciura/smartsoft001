@@ -90,6 +90,13 @@ export class SupabaseIdentityProvider extends IIdentityProvider {
     return this.call(() => this.auth.verifyTotp(token, factor, code));
   }
 
+  /** Supabase refresh tokens are single-use: the answer carries the next one. */
+  override async refresh(refreshToken: string): Promise<IIdentityTokens> {
+    const result = await this.call(() => this.auth.refresh(refreshToken));
+    if (!result.access_token) throw new SessionError(401, 'session_expired');
+    return result as IIdentityTokens;
+  }
+
   private async call<T>(work: () => Promise<T>): Promise<T> {
     try {
       return await work();

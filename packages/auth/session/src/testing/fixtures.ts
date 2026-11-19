@@ -50,7 +50,20 @@ export class MemorySessionStore extends ISessionStore {
     return count <= limit;
   }
 
-  async user<T>(
+  /** Operations of one user run one at a time, like the advisory lock of `PgSessionStore`. */
+  private readonly queues = new Map<string, Promise<unknown>>();
+  user<T>(
+    id: string,
+    work: (tx: ISessionTransaction) => Promise<T>,
+  ): Promise<T> {
+    const run = (this.queues.get(id) ?? Promise.resolve())
+      .catch(() => undefined)
+      .then(() => this.locked(id, work));
+    this.queues.set(id, run);
+    return run;
+  }
+
+  private async locked<T>(
     id: string,
     work: (tx: ISessionTransaction) => Promise<T>,
   ): Promise<T> {
@@ -113,7 +126,20 @@ export class FakeIdentityProvider extends IIdentityProvider {
       Buffer.from(JSON.stringify(claims)).toString('base64url') +
       '.fixture';
     this.tokens.add(token);
-    return { access_token: token };
+    const refresh = 'rt-' + randomUUID();
+    this.refreshTokens.set(refresh, aal);
+    return { access_token: token, refresh_token: refresh };
+  }
+
+  /** Refresh tokens are single-use, like Supabase's: a second use is refused. */
+  refreshTokens = new Map<string, string>();
+  refreshCalls = 0;
+  override async refresh(refreshToken: string): Promise<IIdentityTokens> {
+    this.refreshCalls++;
+    const aal = this.refreshTokens.get(refreshToken);
+    if (!aal) throw new SessionError(401, 'invalid_credentials');
+    this.refreshTokens.delete(refreshToken);
+    return this.issue(aal);
   }
 
   async login(email: string, password: string): Promise<IIdentityTokens> {
@@ -402,17 +428,21 @@ export function teamSetup(patch: Partial<SessionConfig> = {}) {
   });
   const candidate = teamAccount('nowa@example.com', { daysAgo: 2 });
   const veteran = teamAccount('stala@example.com', { daysAgo: 400 });
-  const teamStore = new MemoryTeamStore(store, [
-    teamAccount(provider.email, {
-      id: provider.id,
-      daysAgo: 500,
-      lastSignInAt: new Date().toISOString(),
-    }),
-    candidate,
-    veteran,
-  ], (id) => {
-    if (id === provider.id) provider.factors = [];
-  });
+  const teamStore = new MemoryTeamStore(
+    store,
+    [
+      teamAccount(provider.email, {
+        id: provider.id,
+        daysAgo: 500,
+        lastSignInAt: new Date().toISOString(),
+      }),
+      candidate,
+      veteran,
+    ],
+    (id) => {
+      if (id === provider.id) provider.factors = [];
+    },
+  );
   const team = new SessionTeamService(setup.service, teamStore, {
     permission: 'store:manage',
   });

@@ -19,6 +19,11 @@ import {
 export const SESSION_UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** An account session lasts this long after sign-in or after its last renewal by `extend`. */
+const SESSION_WINDOW = 3600000;
+/** `extend` renews a session only after this much of its hour has passed, so active tabs call the provider rarely. */
+const RENEW_AFTER = 5 * 60000;
+
 /** Normalized e-mail address, or `invalid_input`. */
 export function sessionEmail(value: unknown): string {
   if (
@@ -153,6 +158,8 @@ export class SessionService {
       id: u.id,
       email: u.email,
       expires: s.expires,
+      /** The latest end of this session while the person stays active (`extend`); equals `expires` when it cannot be extended. */
+      ceiling: s.scope === 'account' && s.refresh ? this.ceiling(s) : s.expires,
       scope: s.scope,
       role: state.role ?? 'customer',
       aal: s.aal,
@@ -291,7 +298,12 @@ export class SessionService {
         )
           throw new SessionError(403, 'access_denied');
         const tokens = await this.provider.mfa(s.token, factor, code);
-        const next = await this.session(tokens, s.scope, s.expires);
+        const next = await this.session(
+          tokens,
+          s.scope,
+          s.expires,
+          s.started ?? Date.now(),
+        );
         if (next.userId !== s.userId || next.aal !== 'aal2')
           throw new SessionError(403, 'access_denied');
         const nextCookie = randomBytes(32).toString('base64url');
@@ -520,10 +532,57 @@ export class SessionService {
     );
   }
 
+  /** When a session kept alive by `extend` ends at the latest. Older sessions (no `started`) count from their first hour. */
+  private ceiling(s: ISessionData): number {
+    return (
+      (s.started ?? s.expires - SESSION_WINDOW) +
+      (this.config.maxSessionMs ?? 12 * 3600000)
+    );
+  }
+
+  /**
+   * An active person keeps the session: once at least `RENEW_AFTER` of its hour
+   * has passed, the provider's refresh token gives a new access token and the
+   * session another hour, never beyond `maxSessionMs` from sign-in. The same
+   * cookie stays, so other tabs are not signed out; requests of one user run
+   * one at a time, so a refresh token is never used twice. Recovery sessions
+   * and sessions without a refresh token only report their end.
+   */
+  async extend(
+    cookie: string,
+  ): Promise<{ cookie: string; expires: number; ceiling: number }> {
+    return this.use(
+      cookie,
+      async (s, _u, _state, tx, hash) => {
+        if (s.scope !== 'account' || !s.refresh)
+          return { cookie, expires: s.expires, ceiling: s.expires };
+        const ceiling = this.ceiling(s);
+        if (
+          s.expires - Date.now() > SESSION_WINDOW - RENEW_AFTER ||
+          s.expires >= ceiling
+        )
+          return { cookie, expires: s.expires, ceiling };
+        const tokens = await this.provider.refresh(s.refresh);
+        const next = await this.session(
+          tokens,
+          s.scope,
+          ceiling,
+          s.started ?? s.expires - SESSION_WINDOW,
+        );
+        if (next.userId !== s.userId || next.aal !== s.aal)
+          throw new SessionError(401, 'session_expired');
+        await tx.save(hash, next, this.seal(next, hash));
+        return { cookie, expires: next.expires, ceiling };
+      },
+      { subject: 'extend', limit: 30 },
+    );
+  }
+
   private async session(
     tokens: IIdentityTokens,
     scope: SessionScope,
     maxExpiry = Date.now() + 3600000,
+    started = Date.now(),
   ): Promise<ISessionData> {
     // Only tokens returned directly by the configured provider reach here; a browser bearer is never decoded.
     const user = await this.provider.user(tokens.access_token);
@@ -553,12 +612,20 @@ export class SessionService {
       Date.now() + (scope === 'recovery' ? 600000 : 3600000),
     );
     if (expires <= Date.now()) throw new SessionError(401, 'session_expired');
+    const refresh =
+      scope === 'account' &&
+      typeof tokens.refresh_token === 'string' &&
+      /^[\x21-\x7e]{8,2048}$/.test(tokens.refresh_token)
+        ? tokens.refresh_token
+        : undefined;
     return {
       userId: user.id,
       token: tokens.access_token,
       aal: claims.aal as ISessionData['aal'],
       scope,
       expires,
+      ...(refresh ? { refresh } : {}),
+      started,
     };
   }
 

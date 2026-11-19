@@ -343,6 +343,27 @@ export class SessionController {
     return this.end(res);
   }
 
+  /**
+   * An active page keeps its session: renews it when due (see
+   * `SessionService.extend`) and answers when it ends now (`expires`) and at
+   * the latest (`ceiling`). The cookie is sent again with the new lifetime.
+   */
+  @Post('extend')
+  @HttpCode(200)
+  async extend(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @Body() body: unknown,
+  ) {
+    await this.guard(req);
+    sessionFields(body, []);
+    const extended = await this.service.extend(
+      requestSession(req, this.service),
+    );
+    this.issue(res, extended);
+    return { ok: true, expires: extended.expires, ceiling: extended.ceiling };
+  }
+
   @Post(['logout', 'logout-all'])
   @HttpCode(200)
   async logout(
