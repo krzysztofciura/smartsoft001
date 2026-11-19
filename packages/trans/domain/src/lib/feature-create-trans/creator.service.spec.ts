@@ -66,6 +66,27 @@ describe('trans-domain: CreatorService', () => {
   });
 
   describe('create', () => {
+    it('accepts the ingpay system and calls its payment service', async () => {
+      const ingpay = {
+        create: jest.fn().mockResolvedValue({
+          orderId: 'ing-payment-id',
+          redirectUrl: 'https://paywall.pay.ing.pl/s/x',
+        }),
+      };
+
+      const result = await service.create(
+        { ...mockTrans, system: 'ingpay' },
+        mockInternalService,
+        { ingpay } as any,
+      );
+
+      expect(result).toEqual({
+        orderId: 'ing-payment-id',
+        redirectUrl: 'https://paywall.pay.ing.pl/s/x',
+      });
+      expect(ingpay.create).toHaveBeenCalled();
+    });
+
     it('should return correct orderId and redirectUrl', async () => {
       const result = await service.create(
         mockTrans,

@@ -78,7 +78,7 @@ export class TransHistory<T> {
   modifyDate!: Date;
 }
 
-export type TransSystem = 'payu' | 'paypal' | 'revolut' | 'paynow';
+export type TransSystem = 'payu' | 'paypal' | 'revolut' | 'paynow' | 'ingpay';
 export type TransStatus =
   | 'prepare'
   | 'new'
@@ -89,4 +89,4 @@ export type TransStatus =
   | 'pending'
   | 'refund';
 
-export const TRANS_SYSTEMS = ['payu', 'paypal', 'revolut', 'paynow'];
+export const TRANS_SYSTEMS = ['payu', 'paypal', 'revolut', 'paynow', 'ingpay'];
