@@ -7,19 +7,12 @@
   "generators": {},
   "targets": {
     "lint": {
-      "executor": "@nx/eslint:lint",
       "options": {
-        "lintFilePatterns": [
-          "packages/shared/gus/**/*.{ts,tsx,js,jsx}",
-          "packages/shared/gus/package.json"
-        ]
+        "args": ["\"**/*.{ts,tsx,js,jsx}\"", "package.json"],
+        "command": "eslint"
       }
     },
     "test": {
-      "executor": "@nx/jest:jest",
-      "options": {
-        "jestConfig": "packages/shared/gus/jest.config.ts"
-      },
       "outputs": ["{workspaceRoot}/coverage/packages/shared/gus"]
     },
     "nx-release-publish": {

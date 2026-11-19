@@ -7,21 +7,18 @@
   "generators": {},
   "targets": {
     "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": ["{options.outputFile}"],
       "options": {
-        "lintFilePatterns": [
-          "packages/auth/session/**/*.{ts,tsx,js,jsx}",
-          "packages/auth/session/package.json"
-        ]
+        "args": ["\"**/*.{ts,tsx,js,jsx}\"", "package.json"],
+        "command": "eslint"
       }
     },
     "test": {
-      "executor": "@nx/jest:jest",
-      "options": {
-        "jestConfig": "packages/auth/session/jest.config.ts"
-      },
       "outputs": ["{workspaceRoot}/coverage/packages/auth/session"]
+    },
+    "nx-release-publish": {
+      "options": {
+        "packageRoot": "dist/{projectRoot}"
+      }
     },
     "build": {
       "executor": "@nx/js:tsc",
@@ -32,19 +29,6 @@
         "tsConfig": "packages/auth/session/tsconfig.lib.json",
         "assets": ["packages/auth/session/*.md"]
       }
-    },
-    "nx-release-publish": {
-      "options": {
-        "packageRoot": "dist/{projectRoot}"
-      }
-    },
-    "deploy": {
-      "executor": "ngx-deploy-npm:deploy",
-      "options": {
-        "access": "public",
-        "distFolderPath": "dist/packages/auth/session"
-      },
-      "dependsOn": ["build"]
     }
   }
 }

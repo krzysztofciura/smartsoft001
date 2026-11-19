@@ -1,6 +1,6 @@
 {
   "name": "@smartsoft001/auth-session",
-  "version": "2.191.0",
+  "version": "2.210.0",
   "type": "commonjs",
   "main": "./src/index.js",
   "typings": "./src/index.d.ts",
@@ -27,9 +27,9 @@
   },
   "homepage": "https://github.com/emiljuchnikowski/smartsoft#readme",
   "peerDependencies": {
-    "@nestjs/common": "^11.1.5",
-    "@nestjs/core": "^11.1.5",
-    "@smartsoft001/supabase": "2.191.0",
+    "@nestjs/common": "^12.5.1",
+    "@nestjs/core": "^12.5.1",
+    "@smartsoft001/supabase": "2.210.0",
     "express": "^5.2.1",
     "pg": "^8.13.0"
   }
