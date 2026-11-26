@@ -118,6 +118,10 @@ export interface ITranslateData {
   };
   INPUT: {
     dropFileHereOr: string;
+    dropFilesHereOr?: string;
+    uploadQueued?: string;
+    uploading?: string;
+    uploadFailed?: string;
     ERRORS: {
       required: string;
       requires: string;
@@ -244,6 +248,10 @@ export const TRANSLATE_DATA_ENG: ITranslateData = {
   },
   INPUT: {
     dropFileHereOr: 'Drop file here or',
+    dropFilesHereOr: 'Drop files here or',
+    uploadQueued: 'Waiting to upload',
+    uploading: 'Uploading',
+    uploadFailed: 'Upload failed',
     ERRORS: {
       required: 'field is required',
       requires: 'fields are required',
@@ -370,6 +378,10 @@ export const TRANSLATE_DATA_PL: ITranslateData = {
   },
   INPUT: {
     dropFileHereOr: 'Upuść plik tutaj lub',
+    dropFilesHereOr: 'Upuść pliki tutaj lub',
+    uploadQueued: 'Oczekuje na wysyłkę',
+    uploading: 'Wysyłanie',
+    uploadFailed: 'Nie udało się wysłać pliku',
     ERRORS: {
       required: 'to pole jest wymagane',
       requires: 'te pola są wymagane',

@@ -10,6 +10,7 @@ export * from './email/email.component';
 export * from './enum/enum.component';
 export * from './error/error.component';
 export * from './file/file.component';
+export * from './file/dropzone.component';
 export * from './flag/flag.component';
 export * from './input.component';
 export { INPUT_FIELD_COMPONENTS_TOKEN } from '../../shared.inectors';

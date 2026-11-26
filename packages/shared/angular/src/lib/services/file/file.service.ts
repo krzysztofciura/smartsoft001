@@ -17,27 +17,28 @@ export class FileService {
   private http = inject(HttpClient);
 
   upload<T>(file: File, callback?: (result: T) => void): Observable<number> {
+    return this.uploadEvents<T>(file).pipe(
+      map((event) => {
+        if (event.type === HttpEventType.UploadProgress && event.total) {
+          return Math.round((100 * event.loaded) / event.total);
+        }
+        if (event.type === HttpEventType.Response) {
+          if (callback) callback(event.body as T);
+          return 100;
+        }
+        return 0;
+      }),
+    );
+  }
+
+  uploadEvents<T>(file: File): Observable<HttpEvent<T>> {
     const formData = new FormData();
     formData.append('file', file, file.name);
 
-    return this.http
-      .post(this.config.apiUrl + '/attachments', formData, {
-        reportProgress: true,
-        observe: 'events',
-      })
-      .pipe(
-        map((event: HttpEvent<any>) => {
-          if (event.type === HttpEventType.UploadProgress && event?.total) {
-            return Math.round((100 * event.loaded) / event.total);
-          }
-          if (event.type === HttpEventType.Response) {
-            if (callback) callback(event.body);
-            return 100;
-          }
-
-          return 0;
-        }),
-      );
+    return this.http.post<T>(this.config.apiUrl + '/attachments', formData, {
+      reportProgress: true,
+      observe: 'events',
+    });
   }
 
   download(id: string): void {
