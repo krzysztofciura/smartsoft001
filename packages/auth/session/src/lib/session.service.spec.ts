@@ -143,6 +143,18 @@ describe('auth-session: SessionService', () => {
     await rejected(restarted.limit('test', 3), 429, 'too_many_attempts');
   });
 
+  it("counts sign-in tries per visitor, so a stranger's guesses do not lock the account's owner out", async () => {
+    const { service, provider, store, config } = sessionSetup();
+    const guess = (client: string) =>
+      service.login(provider.email, 'Wrong password 1!', client);
+    for (let i = 0; i < 10; i++) await rejected(guess('198.51.100.1'), 400);
+    await rejected(guess('198.51.100.1'), 429, 'too_many_attempts');
+    await service.login(provider.email, provider.secret, '203.0.113.9');
+    // Guessing from many addresses still meets the account's own limit.
+    for (let i = 0; i < 39; i++) await rejected(guess('192.0.2.' + i), 400);
+    await rejected(guess('192.0.2.200'), 429, 'too_many_attempts');
+  });
+
   it('denies access during a provider outage but still signs out', async () => {
     const { service, provider } = sessionSetup();
     const a = await service.login(provider.email, provider.secret);

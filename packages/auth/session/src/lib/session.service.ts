@@ -117,8 +117,14 @@ export class SessionService {
     return sessionPassword(value, fresh, this.config.passwordPolicy);
   }
 
-  async login(address: string, secret: string) {
-    await this.limit('email:' + address);
+  /**
+   * Signs in. Tries are counted per account and `client` (the visitor's address),
+   * so a stranger guessing a password does not lock the owner out; the account's
+   * own, higher limit still bounds guessing from many addresses.
+   */
+  async login(address: string, secret: string, client = '') {
+    await this.limit('login:' + client + ':' + address);
+    await this.limit('login-account:' + address, 50, 600000);
     const started = await this.store.now();
     return this.create(
       await this.provider.login(address, secret),
@@ -130,14 +136,14 @@ export class SessionService {
   async register(address: string, secret: string): Promise<void> {
     if (!this.config.mailEnabled)
       throw new SessionError(503, 'mail_unavailable');
-    await this.limit('email:' + address);
+    await this.limit('register:' + address);
     await this.provider.signup(address, secret);
   }
 
   async requestRecovery(address: string): Promise<void> {
     if (!this.config.mailEnabled)
       throw new SessionError(503, 'mail_unavailable');
-    await this.limit('email:' + address, 5, 3600000);
+    await this.limit('recovery:' + address, 5, 3600000);
     await this.provider.recover(address);
   }
 

@@ -176,6 +176,7 @@ export class SessionController {
       await this.service.login(
         sessionEmail(b['email']),
         this.service.password(b['password'], false),
+        sessionClientAddress(req, this.service),
       ),
     );
   }

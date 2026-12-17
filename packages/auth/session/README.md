@@ -7,7 +7,7 @@ Server-side account sessions for NestJS, for a browser application served from t
 - Every request re-checks the user with the provider. Revocation is immediate: password change, e-mail change, account closure and "sign out everywhere" end every session, including one being created at that moment.
 - Staff have a role (from a table the application cannot write) and act only with a TOTP-confirmed (AAL2) session; customers with a bound authenticator need AAL2 too.
 - State-changing requests need the exact `Origin`, same-origin fetch metadata, a signed double-submit CSRF header and a JSON body of at most 8 KB.
-- Attempts are rate-limited in the database by HMAC keys (per address, per user and action, per client address).
+- Attempts are rate-limited in the database by HMAC keys (per address, per user and action, per client address). Sign-in tries count per account and client address (10 in 10 minutes), with a higher limit per account (50), so a stranger guessing a password does not lock its owner out.
 - Account self-service: data export, deletion request (sign-in refused until a host job deletes the account), e-mail change with a code from each mailbox. Events are recorded with a hash of the user id only.
 
 ## Installation
