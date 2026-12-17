@@ -41,6 +41,31 @@ describe('auth-session: SessionController', () => {
     expect(sessionRoute('/api/v1/admin/products', '/api/v1')).toBe(false);
   });
 
+  it("limits by the address `clientAddress` reports, so one visitor behind a proxy cannot use up everyone's limit", async () => {
+    setup.service.config.clientAddress = (req) =>
+      String(req.headers['x-real-ip'] ?? '');
+    const bootstrap = await fetch(base + '/api/v1/auth/session');
+    const state = await bootstrap.json();
+    const cookie = bootstrap.headers.getSetCookie()[0].split(';')[0];
+    const logout = (address: string) =>
+      fetch(base + '/api/v1/auth/logout', {
+        method: 'POST',
+        headers: {
+          cookie,
+          origin: setup.config.origin,
+          'content-type': 'application/json',
+          'x-shop-csrf': state.csrf,
+          'x-real-ip': address,
+        },
+        body: '{}',
+      }).then((r) => r.status);
+
+    for (let i = 0; i < 60; i++) expect(await logout('203.0.113.1')).toBe(200);
+    expect(await logout('203.0.113.1')).toBe(429);
+    expect(await logout('203.0.113.2')).toBe(200);
+    expect(await logout('')).toBe(200);
+  });
+
   it('enforces origin, CSRF, bounded JSON and field allowlists and never returns provider tokens', async () => {
     const { provider, config } = setup;
     const bootstrap = await fetch(base + '/api/v1/auth/session');

@@ -53,6 +53,8 @@ Create the tables once with a migration: `sessionTablesSql({ schema: 'auth_sessi
 
 Disable Nest's global body parser (`NestFactory.create(AppModule, { bodyParser: false })`): the module parses its own bodies with the 8 KB limit.
 
+Behind a reverse proxy set `config.clientAddress`: without it the per-address limits count the proxy's address, so all visitors share one limit. Read only a header the proxy always overwrites, for example `clientAddress: (req) => String(req.headers['x-real-ip'] ?? '')` (an empty value falls back to the connection's peer).
+
 ## Routes
 
 Under the prefix given to `RouterModule` (`/api/v1` above):

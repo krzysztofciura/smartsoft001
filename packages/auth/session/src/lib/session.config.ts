@@ -1,3 +1,5 @@
+import type { Request } from 'express';
+
 /**
  * Settings of the session module, registered by the host application
  * (`SessionModule.forRoot({ config, … })`). The class is a DI token and a
@@ -34,6 +36,14 @@ export class SessionConfig {
    * the id or e-mail. Default `smartsoft-account:`.
    */
   accountMarkerPrefix?: string;
+  /**
+   * The client address of a request, for the per-address limits. Default: the
+   * peer address of the connection. Behind a reverse proxy that is the proxy
+   * itself, so every visitor would share one limit and anyone could use it up
+   * for all: return the address the proxy reports there, and only from a header
+   * the proxy always overwrites.
+   */
+  clientAddress?: (req: Request) => string;
 }
 
 /** Cookie names for a configuration: `__Host-` prefixed on HTTPS. */

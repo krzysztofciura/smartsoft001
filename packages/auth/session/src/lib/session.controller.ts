@@ -26,6 +26,7 @@ import {
   SESSION_MESSAGES,
   SESSION_MUTATIONS,
   SESSION_TEAM_MUTATIONS,
+  sessionClientAddress,
   sessionCode,
   sessionCookie,
   sessionFields,
@@ -410,7 +411,7 @@ export class SessionController {
     this.noQuery(req);
     requireSessionCsrf(req, this.service);
     await this.service.limit(
-      'ip:' + (req.socket?.remoteAddress ?? 'unknown'),
+      'ip:' + sessionClientAddress(req, this.service),
       60,
       600000,
     );
@@ -569,7 +570,7 @@ export class SessionTeamController {
       throw new SessionError(400, 'invalid_input');
     requireSessionCsrf(req, this.service);
     await this.service.limit(
-      'ip:' + (req.socket?.remoteAddress ?? 'unknown'),
+      'ip:' + sessionClientAddress(req, this.service),
       60,
       600000,
     );

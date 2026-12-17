@@ -6,6 +6,18 @@ import { sessionCookieNames } from './session.config';
 import type { SessionService } from './session.service';
 import { SessionError } from './session.types';
 
+/** The address a request is limited by: `SessionConfig.clientAddress`, otherwise the peer of the connection. */
+export function sessionClientAddress(
+  req: Request,
+  service: Pick<SessionService, 'config'>,
+): string {
+  return (
+    service.config.clientAddress?.(req) ||
+    req.socket?.remoteAddress ||
+    'unknown'
+  );
+}
+
 /** POST actions of `SessionController` under `<prefix>/auth/`. */
 export const SESSION_MUTATIONS = [
   'login',
